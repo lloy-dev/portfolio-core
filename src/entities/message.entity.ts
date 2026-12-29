@@ -15,4 +15,20 @@ interface CreateMessageInput {
   email?: string;
 }
 
-export type { Message, CreateMessageInput };
+interface GetMessagesInput {
+  filters?: {
+    limitCount?: number;
+    startAfterId?: string;
+  };
+}
+
+interface DeleteMessagesInput {
+  ids: string[];
+}
+
+export type {
+  Message,
+  CreateMessageInput,
+  GetMessagesInput,
+  DeleteMessagesInput,
+};
