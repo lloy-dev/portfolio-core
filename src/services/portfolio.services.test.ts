@@ -91,4 +91,28 @@ describe("DefaultPortfolioService", () => {
       // TODO
     });
   });
+
+  describe("getPortfolioProjects", () => {
+    it("should return portfolio project items", async () => {
+      // TODO
+    });
+  });
+
+  describe("likeProject", () => {
+    it("should return true", async () => {
+      // TODO
+    });
+  });
+
+  describe("getProjectDetailsById", () => {
+    it("should return project details", async () => {
+      // TODO
+    });
+  });
+
+  describe("setPortfolioDetails", () => {
+    it("should return true", async () => {
+      // TODO
+    });
+  });
 });
