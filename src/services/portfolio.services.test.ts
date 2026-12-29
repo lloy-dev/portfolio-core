@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Timestamp } from "firebase/firestore";
 import type { PortfolioRepository } from "../repositories";
-import type { Experience, Portfolio, Project } from "../entities";
+import type {
+  Experience,
+  Portfolio,
+  Project,
+  ProjectDetail,
+  SetPortfolioDetailsInput,
+  SkillSet,
+} from "../entities";
 import { DefaultPortfolioService, type PortfolioService } from ".";
 
 describe("DefaultPortfolioService", () => {
@@ -89,31 +96,127 @@ describe("DefaultPortfolioService", () => {
 
   describe("getPortfolioExperienceItems", () => {
     it("should return portfolio experience items", async () => {
-      // TODO
+      const experiencesData: Experience[] = [
+        {
+          id: "1",
+          companyName: "Adventure Inc.",
+          startDate: Timestamp.now(),
+          positions: [
+            {
+              title: "Newbie",
+              description: "A new adventurer",
+              location: "Earth",
+              startDate: Timestamp.now(),
+            },
+          ],
+        },
+      ];
+
+      const skillSetsData: SkillSet[] = [
+        {
+          id: "1",
+          title: "Skills",
+          skills: ["hand-to-hand", "magic", "swordsmanship"],
+        },
+      ];
+
+      vi.mocked(
+        mockPortfolioRepository.getPortfolioExperiences,
+      ).mockResolvedValue(experiencesData);
+      vi.mocked(mockPortfolioRepository.getPortfolioSkillSets).mockResolvedValue(
+        skillSetsData,
+      );
+
+      const result = await service.getPortfolioExperienceItems(portfolioId);
+
+      expect(result).toEqual({
+        experiences: experiencesData,
+        skillSets: skillSetsData,
+      });
     });
   });
 
   describe("getPortfolioProjects", () => {
     it("should return portfolio project items", async () => {
-      // TODO
+      const projectsData: Project[] = [
+        {
+          id: "1",
+          title: "Project A",
+          description: "This is a project.",
+          startDate: Timestamp.now(),
+        },
+      ];
+
+      vi.mocked(mockPortfolioRepository.getPortfolioProjects).mockResolvedValue(
+        projectsData,
+      );
+
+      const result = await service.getPortfolioProjects(portfolioId);
+
+      expect(result).toEqual(projectsData);
     });
   });
 
   describe("likeProject", () => {
     it("should return true", async () => {
-      // TODO
+      vi.mocked(mockPortfolioRepository.likeProject).mockResolvedValue(true);
+
+      const result = await service.likeProject({
+        portfolioId,
+        projectId: "1",
+      });
+
+      expect(result).toEqual(true);
     });
   });
 
   describe("getProjectDetailsById", () => {
     it("should return project details", async () => {
-      // TODO
+      const projectDetailsData: ProjectDetail[] = [
+        {
+          id: "1",
+          type: "detail",
+          label: "About",
+          content: "Something",
+          order: 1,
+        },
+      ];
+
+      const projectData: Project = {
+        id: "1",
+        title: "Project A",
+        description: "This is a project.",
+        startDate: Timestamp.now(),
+        projectDetails: projectDetailsData,
+      };
+
+      vi.mocked(
+        mockPortfolioRepository.getProjectDetailsById,
+      ).mockResolvedValue(projectData);
+
+      const result = await service.getProjectDetailsById({
+        portfolioId,
+        projectId: "1",
+      });
+
+      expect(result).toEqual(projectData);
     });
   });
 
   describe("setPortfolioDetails", () => {
     it("should return true", async () => {
-      // TODO
+      const updateData: SetPortfolioDetailsInput = {
+        id: portfolioId,
+        name: "Jake",
+      };
+
+      vi.mocked(mockPortfolioRepository.setPortfolioDetails).mockResolvedValue(
+        true,
+      );
+
+      const result = await service.setPortfolioDetails(updateData);
+
+      expect(result).toEqual(true);
     });
   });
 });
