@@ -26,6 +26,12 @@ import {
   type SetPortfolioDetailsInput,
   type SetPortfolioExperiencesInput,
   type SetPortfolioSkillSetsInput,
+  type SetPortfolioProjectsInput,
+  type SetProjectDetailsInput,
+  type SetProjectInput,
+  type DeleteProjectInput,
+  type ProjectGallery,
+  type ProjectIframe,
 } from "../entities";
 
 interface PortfolioRepository {
@@ -43,6 +49,10 @@ interface PortfolioRepository {
   setPortfolioDetails(data: SetPortfolioDetailsInput): Promise<boolean>;
   setPortfolioExperiences(data: SetPortfolioExperiencesInput): Promise<boolean>;
   setPortfolioSkillSets(data: SetPortfolioSkillSetsInput): Promise<boolean>;
+  setPortfolioProjects(data: SetPortfolioProjectsInput): Promise<boolean>;
+  setProjectDetails(data: SetProjectDetailsInput): Promise<boolean>;
+  setProject(data: SetProjectInput): Promise<boolean>;
+  deleteProject(data: DeleteProjectInput): Promise<boolean>;
 }
 
 class FirestorePortfolioRepository implements PortfolioRepository {
@@ -234,14 +244,13 @@ class FirestorePortfolioRepository implements PortfolioRepository {
       const projectDetailsQ = query(projectDetailsRef, orderBy("order", "asc"));
       const projectDetailsSS = await getDocs(projectDetailsQ);
 
-      const projectDetails: ProjectDetail[] = projectDetailsSS.docs.map(
-        (projectDetailDoc) => {
+      const projectDetails: (ProjectDetail | ProjectGallery | ProjectIframe)[] =
+        projectDetailsSS.docs.map((projectDetailDoc) => {
           return {
             id: projectDetailDoc.id,
             ...projectDetailDoc.data(),
-          } as ProjectDetail;
-        },
-      );
+          } as ProjectDetail | ProjectGallery | ProjectIframe;
+        });
 
       return {
         id: projectDoc.id,
@@ -346,6 +355,213 @@ class FirestorePortfolioRepository implements PortfolioRepository {
           batch.delete(existingSkillSet.ref);
         }
       }
+
+      await batch.commit();
+
+      return true;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      return false;
+    }
+  }
+
+  async setPortfolioProjects(
+    data: SetPortfolioProjectsInput,
+  ): Promise<boolean> {
+    try {
+      const { portfolioId, projects } = data;
+      const projectsRef = collection(
+        this.firestore,
+        this.COLLECTION_NAME,
+        portfolioId,
+        this.SUB_COLLECTION_PROJECTS,
+      );
+      const existingProjects = await getDocs(projectsRef);
+      const existingById = new Map(
+        existingProjects.docs.map((projectDoc) => [projectDoc.id, projectDoc]),
+      );
+      const savedIds = new Set<string>();
+      const batch = writeBatch(this.firestore);
+
+      for (const project of projects) {
+        const projectId = project.id || doc(projectsRef).id;
+        savedIds.add(projectId);
+
+        const existingLikes = existingById.get(projectId)?.data()?.likes;
+
+        batch.set(doc(projectsRef, projectId), {
+          title: project.title,
+          description: project.description,
+          coverImg: project.coverImg ?? "",
+          tags: project.tags ?? [],
+          likes: project.likes ?? existingLikes ?? 0,
+          links: project.links ?? [],
+          isFeatured: Boolean(project.isFeatured),
+          startDate: project.startDate,
+        });
+      }
+
+      for (const existingProject of existingProjects.docs) {
+        if (!savedIds.has(existingProject.id)) {
+          const detailsRef = collection(
+            this.firestore,
+            this.COLLECTION_NAME,
+            portfolioId,
+            this.SUB_COLLECTION_PROJECTS,
+            existingProject.id,
+            this.SUB_COLLECTION_DETAILS,
+          );
+          const existingDetails = await getDocs(detailsRef);
+
+          for (const detailDoc of existingDetails.docs) {
+            batch.delete(detailDoc.ref);
+          }
+
+          batch.delete(existingProject.ref);
+        }
+      }
+
+      await batch.commit();
+
+      return true;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      return false;
+    }
+  }
+
+  async setProjectDetails(data: SetProjectDetailsInput): Promise<boolean> {
+    try {
+      const { portfolioId, projectId, projectDetails } = data;
+      const detailsRef = collection(
+        this.firestore,
+        this.COLLECTION_NAME,
+        portfolioId,
+        this.SUB_COLLECTION_PROJECTS,
+        projectId,
+        this.SUB_COLLECTION_DETAILS,
+      );
+      const existingDetails = await getDocs(detailsRef);
+      const savedIds = new Set<string>();
+      const batch = writeBatch(this.firestore);
+
+      projectDetails.forEach((detail, index) => {
+        const detailId = detail.id || doc(detailsRef).id;
+        savedIds.add(detailId);
+
+        const { id: _detailId, ...detailData } = detail;
+
+        batch.set(doc(detailsRef, detailId), {
+          ...detailData,
+          order: index,
+        });
+      });
+
+      for (const existingDetail of existingDetails.docs) {
+        if (!savedIds.has(existingDetail.id)) {
+          batch.delete(existingDetail.ref);
+        }
+      }
+
+      await batch.commit();
+
+      return true;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      return false;
+    }
+  }
+
+  async setProject(data: SetProjectInput): Promise<boolean> {
+    try {
+      const { portfolioId, project } = data;
+      const projectsRef = collection(
+        this.firestore,
+        this.COLLECTION_NAME,
+        portfolioId,
+        this.SUB_COLLECTION_PROJECTS,
+      );
+      const projectId = project.id || doc(projectsRef).id;
+      const projectRef = doc(projectsRef, projectId);
+      const existingProject = await getDoc(projectRef);
+      const existingLikes = existingProject.data()?.likes;
+      const detailsRef = collection(
+        this.firestore,
+        this.COLLECTION_NAME,
+        portfolioId,
+        this.SUB_COLLECTION_PROJECTS,
+        projectId,
+        this.SUB_COLLECTION_DETAILS,
+      );
+      const existingDetails = await getDocs(detailsRef);
+      const savedDetailIds = new Set<string>();
+      const batch = writeBatch(this.firestore);
+
+      batch.set(projectRef, {
+        title: project.title,
+        description: project.description,
+        coverImg: project.coverImg ?? "",
+        tags: project.tags ?? [],
+        likes: project.likes ?? existingLikes ?? 0,
+        links: project.links ?? [],
+        isFeatured: Boolean(project.isFeatured),
+        startDate: project.startDate,
+      });
+
+      (project.projectDetails ?? []).forEach((detail, index) => {
+        const detailId = detail.id || doc(detailsRef).id;
+        savedDetailIds.add(detailId);
+
+        const { id: _detailId, ...detailData } = detail;
+
+        batch.set(doc(detailsRef, detailId), {
+          ...detailData,
+          order: index,
+        });
+      });
+
+      for (const existingDetail of existingDetails.docs) {
+        if (!savedDetailIds.has(existingDetail.id)) {
+          batch.delete(existingDetail.ref);
+        }
+      }
+
+      await batch.commit();
+
+      return true;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      return false;
+    }
+  }
+
+  async deleteProject(data: DeleteProjectInput): Promise<boolean> {
+    try {
+      const { portfolioId, projectId } = data;
+      const detailsRef = collection(
+        this.firestore,
+        this.COLLECTION_NAME,
+        portfolioId,
+        this.SUB_COLLECTION_PROJECTS,
+        projectId,
+        this.SUB_COLLECTION_DETAILS,
+      );
+      const existingDetails = await getDocs(detailsRef);
+      const batch = writeBatch(this.firestore);
+
+      for (const detailDoc of existingDetails.docs) {
+        batch.delete(detailDoc.ref);
+      }
+
+      batch.delete(
+        doc(
+          this.firestore,
+          this.COLLECTION_NAME,
+          portfolioId,
+          this.SUB_COLLECTION_PROJECTS,
+          projectId,
+        ),
+      );
 
       await batch.commit();
 

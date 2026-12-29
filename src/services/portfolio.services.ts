@@ -10,6 +10,10 @@ import type {
   SetPortfolioDetailsInput,
   SetPortfolioExperiencesInput,
   SetPortfolioSkillSetsInput,
+  SetPortfolioProjectsInput,
+  SetProjectDetailsInput,
+  SetProjectInput,
+  DeleteProjectInput,
   SkillSet,
 } from "../entities";
 
@@ -30,6 +34,10 @@ interface PortfolioService {
   setPortfolioDetails(data: SetPortfolioDetailsInput): Promise<boolean>;
   setPortfolioExperiences(data: SetPortfolioExperiencesInput): Promise<boolean>;
   setPortfolioSkillSets(data: SetPortfolioSkillSetsInput): Promise<boolean>;
+  setPortfolioProjects(data: SetPortfolioProjectsInput): Promise<boolean>;
+  setProjectDetails(data: SetProjectDetailsInput): Promise<boolean>;
+  setProject(data: SetProjectInput): Promise<boolean>;
+  deleteProject(data: DeleteProjectInput): Promise<boolean>;
 }
 
 class DefaultPortfolioService implements PortfolioService {
@@ -131,6 +139,22 @@ class DefaultPortfolioService implements PortfolioService {
 
   setPortfolioSkillSets(data: SetPortfolioSkillSetsInput): Promise<boolean> {
     return this.portfolioRepository.setPortfolioSkillSets(data);
+  }
+
+  setPortfolioProjects(data: SetPortfolioProjectsInput): Promise<boolean> {
+    return this.portfolioRepository.setPortfolioProjects(data);
+  }
+
+  setProjectDetails(data: SetProjectDetailsInput): Promise<boolean> {
+    return this.portfolioRepository.setProjectDetails(data);
+  }
+
+  setProject(data: SetProjectInput): Promise<boolean> {
+    return this.portfolioRepository.setProject(data);
+  }
+
+  deleteProject(data: DeleteProjectInput): Promise<boolean> {
+    return this.portfolioRepository.deleteProject(data);
   }
 }
 

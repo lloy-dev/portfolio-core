@@ -16,6 +16,10 @@ import type {
   SetPortfolioDetailsInput,
   SetPortfolioExperiencesInput,
   SetPortfolioSkillSetsInput,
+  SetPortfolioProjectsInput,
+  SetProjectDetailsInput,
+  SetProjectInput,
+  DeleteProjectInput,
   SkillSet,
 } from "../entities";
 import { FirestorePortfolioRepository, type PortfolioRepository } from ".";
@@ -329,6 +333,270 @@ describe("FirestorePortfolioRepository", () => {
         },
       );
       expect(batch.delete).toHaveBeenCalledWith(removedSkillSet.ref);
+      expect(batch.commit).toHaveBeenCalled();
+    });
+  });
+
+  describe("setPortfolioProjects", () => {
+    it("should save the project list and assign firebase ids", async () => {
+      const batch = {
+        set: vi.fn(),
+        delete: vi.fn(),
+        commit: vi.fn(),
+      };
+      const removedProject = {
+        id: "removed",
+        ref: { id: "removed" },
+        data: () => ({ likes: 2 }),
+      };
+      const removedDetail = { id: "detail-1", ref: { id: "detail-1" } };
+      let generatedId = 0;
+      const startDate = Timestamp.now();
+
+      vi.mocked(writeBatch).mockReturnValue(batch as never);
+      vi.mocked(doc).mockImplementation((...args: unknown[]) => {
+        const pathId = args.at(-1);
+        if (typeof pathId === "string") return { id: pathId } as never;
+
+        generatedId += 1;
+        return { id: `generated-${generatedId}` } as never;
+      });
+      vi.mocked(getDocs)
+        .mockResolvedValueOnce({
+          docs: [
+            {
+              id: "kept",
+              ref: { id: "kept" },
+              data: () => ({ likes: 4 }),
+            },
+            removedProject,
+          ],
+        } as never)
+        .mockResolvedValueOnce({
+          docs: [removedDetail],
+        } as never);
+
+      const input: SetPortfolioProjectsInput = {
+        portfolioId,
+        projects: [
+          {
+            id: "kept",
+            title: "Kept Project",
+            description: "Existing project",
+            startDate,
+            likes: 4,
+          },
+          {
+            id: "",
+            title: "New Project",
+            description: "Brand new",
+            startDate,
+          },
+        ],
+      };
+
+      const result = await repository.setPortfolioProjects(input);
+
+      expect(result).toEqual(true);
+      expect(batch.set).toHaveBeenCalledWith(
+        { id: "kept" },
+        expect.objectContaining({
+          title: "Kept Project",
+          likes: 4,
+        }),
+      );
+      expect(batch.set).toHaveBeenCalledWith(
+        { id: "generated-1" },
+        expect.objectContaining({
+          title: "New Project",
+          likes: 0,
+        }),
+      );
+      expect(batch.delete).toHaveBeenCalledWith(removedDetail.ref);
+      expect(batch.delete).toHaveBeenCalledWith(removedProject.ref);
+      expect(batch.commit).toHaveBeenCalled();
+    });
+  });
+
+  describe("setProjectDetails", () => {
+    it("should save project details and assign firebase ids", async () => {
+      const batch = {
+        set: vi.fn(),
+        delete: vi.fn(),
+        commit: vi.fn(),
+      };
+      const removedDetail = { id: "removed", ref: { id: "removed" } };
+      let generatedId = 0;
+
+      vi.mocked(writeBatch).mockReturnValue(batch as never);
+      vi.mocked(doc).mockImplementation((...args: unknown[]) => {
+        const pathId = args.at(-1);
+        if (typeof pathId === "string") return { id: pathId } as never;
+
+        generatedId += 1;
+        return { id: `generated-${generatedId}` } as never;
+      });
+      vi.mocked(getDocs).mockResolvedValue({
+        docs: [{ id: "kept", ref: { id: "kept" } }, removedDetail],
+      } as never);
+
+      const input: SetProjectDetailsInput = {
+        portfolioId,
+        projectId: "project-1",
+        projectDetails: [
+          {
+            id: "kept",
+            type: "detail",
+            label: "About",
+            content: "Something",
+            order: 0,
+          },
+          {
+            id: "",
+            type: "iframe",
+            label: "Demo",
+            src: "https://example.com",
+            order: 1,
+          },
+        ],
+      };
+
+      const result = await repository.setProjectDetails(input);
+
+      expect(result).toEqual(true);
+      expect(batch.set).toHaveBeenCalledWith(
+        { id: "kept" },
+        {
+          type: "detail",
+          label: "About",
+          content: "Something",
+          order: 0,
+        },
+      );
+      expect(batch.set).toHaveBeenCalledWith(
+        { id: "generated-1" },
+        {
+          type: "iframe",
+          label: "Demo",
+          src: "https://example.com",
+          order: 1,
+        },
+      );
+      expect(batch.delete).toHaveBeenCalledWith(removedDetail.ref);
+      expect(batch.commit).toHaveBeenCalled();
+    });
+  });
+
+  describe("setProject", () => {
+    it("should save a project and its details with firebase ids", async () => {
+      const batch = {
+        set: vi.fn(),
+        delete: vi.fn(),
+        commit: vi.fn(),
+      };
+      const removedDetail = { id: "removed", ref: { id: "removed" } };
+      let generatedId = 0;
+      const startDate = Timestamp.now();
+
+      vi.mocked(writeBatch).mockReturnValue(batch as never);
+      vi.mocked(doc).mockImplementation((...args: unknown[]) => {
+        const pathId = args.at(-1);
+        if (typeof pathId === "string") return { id: pathId } as never;
+
+        generatedId += 1;
+        return { id: `generated-${generatedId}` } as never;
+      });
+      vi.mocked(getDoc).mockResolvedValue({
+        data: () => ({ likes: 5 }),
+      } as never);
+      vi.mocked(getDocs).mockResolvedValue({
+        docs: [{ id: "kept", ref: { id: "kept" } }, removedDetail],
+      } as never);
+
+      const input: SetProjectInput = {
+        portfolioId,
+        project: {
+          id: "",
+          title: "New Project",
+          description: "Brand new",
+          startDate,
+          projectDetails: [
+            {
+              id: "kept",
+              type: "detail",
+              label: "About",
+              content: "Something",
+              order: 0,
+            },
+            {
+              id: "",
+              type: "detail",
+              label: "More",
+              content: "Extra",
+              order: 1,
+            },
+          ],
+        },
+      };
+
+      const result = await repository.setProject(input);
+
+      expect(result).toEqual(true);
+      expect(batch.set).toHaveBeenCalledWith(
+        { id: "generated-1" },
+        expect.objectContaining({
+          title: "New Project",
+          likes: 5,
+        }),
+      );
+      expect(batch.set).toHaveBeenCalledWith(
+        { id: "kept" },
+        {
+          type: "detail",
+          label: "About",
+          content: "Something",
+          order: 0,
+        },
+      );
+      expect(batch.set).toHaveBeenCalledWith(
+        { id: "generated-2" },
+        {
+          type: "detail",
+          label: "More",
+          content: "Extra",
+          order: 1,
+        },
+      );
+      expect(batch.delete).toHaveBeenCalledWith(removedDetail.ref);
+      expect(batch.commit).toHaveBeenCalled();
+    });
+  });
+
+  describe("deleteProject", () => {
+    it("should delete a project and its details", async () => {
+      const batch = {
+        set: vi.fn(),
+        delete: vi.fn(),
+        commit: vi.fn(),
+      };
+      const detailDoc = { id: "detail-1", ref: { id: "detail-1" } };
+
+      vi.mocked(writeBatch).mockReturnValue(batch as never);
+      vi.mocked(doc).mockReturnValue({ id: "project-1" } as never);
+      vi.mocked(getDocs).mockResolvedValue({
+        docs: [detailDoc],
+      } as never);
+
+      const input: DeleteProjectInput = {
+        portfolioId,
+        projectId: "project-1",
+      };
+
+      const result = await repository.deleteProject(input);
+
+      expect(result).toEqual(true);
+      expect(batch.delete).toHaveBeenCalledWith(detailDoc.ref);
+      expect(batch.delete).toHaveBeenCalledWith({ id: "project-1" });
       expect(batch.commit).toHaveBeenCalled();
     });
   });
