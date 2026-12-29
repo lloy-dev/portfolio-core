@@ -9,6 +9,10 @@ import type {
   SetPortfolioDetailsInput,
   SetPortfolioExperiencesInput,
   SetPortfolioSkillSetsInput,
+  SetPortfolioProjectsInput,
+  SetProjectDetailsInput,
+  SetProjectInput,
+  DeleteProjectInput,
   SkillSet,
 } from "../entities";
 import { DefaultPortfolioService, type PortfolioService } from ".";
@@ -29,6 +33,10 @@ describe("DefaultPortfolioService", () => {
     setPortfolioDetails: vi.fn(),
     setPortfolioExperiences: vi.fn(),
     setPortfolioSkillSets: vi.fn(),
+    setPortfolioProjects: vi.fn(),
+    setProjectDetails: vi.fn(),
+    setProject: vi.fn(),
+    deleteProject: vi.fn(),
   };
 
   beforeEach(() => {
@@ -282,6 +290,84 @@ describe("DefaultPortfolioService", () => {
       expect(mockPortfolioRepository.setPortfolioSkillSets).toHaveBeenCalledWith(
         input,
       );
+      expect(result).toEqual(true);
+    });
+  });
+
+  describe("setPortfolioProjects", () => {
+    it("should return true", async () => {
+      const input: SetPortfolioProjectsInput = {
+        portfolioId,
+        projects: [],
+      };
+
+      vi.mocked(mockPortfolioRepository.setPortfolioProjects).mockResolvedValue(
+        true,
+      );
+
+      const result = await service.setPortfolioProjects(input);
+
+      expect(mockPortfolioRepository.setPortfolioProjects).toHaveBeenCalledWith(
+        input,
+      );
+      expect(result).toEqual(true);
+    });
+  });
+
+  describe("setProjectDetails", () => {
+    it("should return true", async () => {
+      const input: SetProjectDetailsInput = {
+        portfolioId,
+        projectId: "1",
+        projectDetails: [],
+      };
+
+      vi.mocked(mockPortfolioRepository.setProjectDetails).mockResolvedValue(
+        true,
+      );
+
+      const result = await service.setProjectDetails(input);
+
+      expect(mockPortfolioRepository.setProjectDetails).toHaveBeenCalledWith(
+        input,
+      );
+      expect(result).toEqual(true);
+    });
+  });
+
+  describe("setProject", () => {
+    it("should return true", async () => {
+      const input: SetProjectInput = {
+        portfolioId,
+        project: {
+          id: "1",
+          title: "Project A",
+          description: "This is a project.",
+          startDate: Timestamp.now(),
+        },
+      };
+
+      vi.mocked(mockPortfolioRepository.setProject).mockResolvedValue(true);
+
+      const result = await service.setProject(input);
+
+      expect(mockPortfolioRepository.setProject).toHaveBeenCalledWith(input);
+      expect(result).toEqual(true);
+    });
+  });
+
+  describe("deleteProject", () => {
+    it("should return true", async () => {
+      const input: DeleteProjectInput = {
+        portfolioId,
+        projectId: "1",
+      };
+
+      vi.mocked(mockPortfolioRepository.deleteProject).mockResolvedValue(true);
+
+      const result = await service.deleteProject(input);
+
+      expect(mockPortfolioRepository.deleteProject).toHaveBeenCalledWith(input);
       expect(result).toEqual(true);
     });
   });

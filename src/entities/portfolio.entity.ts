@@ -139,6 +139,27 @@ interface SetPortfolioSkillSetsInput {
   skillSets: SkillSet[];
 }
 
+interface SetPortfolioProjectsInput {
+  portfolioId: string;
+  projects: Project[];
+}
+
+interface SetProjectDetailsInput {
+  portfolioId: string;
+  projectId: string;
+  projectDetails: (ProjectDetail | ProjectGallery | ProjectIframe)[];
+}
+
+interface SetProjectInput {
+  portfolioId: string;
+  project: Project;
+}
+
+interface DeleteProjectInput {
+  portfolioId: string;
+  projectId: string;
+}
+
 export type {
   Portfolio,
   SkillSet,
@@ -148,6 +169,7 @@ export type {
   ProjectDetail,
   ProjectGalleryItem,
   ProjectGallery,
+  ProjectIframe,
   PortfolioFeaturedItems,
   PortfolioExperienceItems,
   GetPortfolioExperienceItemsInput,
@@ -157,4 +179,8 @@ export type {
   SetPortfolioDetailsInput,
   SetPortfolioExperiencesInput,
   SetPortfolioSkillSetsInput,
+  SetPortfolioProjectsInput,
+  SetProjectDetailsInput,
+  SetProjectInput,
+  DeleteProjectInput,
 };
