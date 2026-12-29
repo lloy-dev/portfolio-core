@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { Timestamp } from "firebase/firestore";
 import type { PortfolioRepository } from "../repositories";
-import type { Portfolio } from "../entities";
+import type { Experience, Portfolio, Project } from "../entities";
 import { DefaultPortfolioService, type PortfolioService } from ".";
 
 describe("DefaultPortfolioService", () => {
@@ -39,8 +40,55 @@ describe("DefaultPortfolioService", () => {
 
       const result = await service.getPortfolioDetails();
 
-      expect(result).toBeDefined();
       expect(result).toEqual(portfolioData);
+    });
+  });
+
+  describe("getPortfolioFeaturedItems", () => {
+    it("should return portfolio featured items", async () => {
+      const experienceData: Experience[] = [
+        {
+          id: "1",
+          companyName: "Adventure Inc.",
+          positions: [
+            {
+              title: "Newbie",
+              description: "A new adventurer",
+              location: "Earth",
+              startDate: Timestamp.now(),
+            },
+          ],
+        },
+      ];
+
+      const projectsData: Project[] = [
+        {
+          id: "1",
+          title: "Project A",
+          description: "This is a project.",
+          startDate: Timestamp.now(),
+        },
+      ];
+
+      vi.mocked(
+        mockPortfolioRepository.getPortfolioExperiences,
+      ).mockResolvedValue(experienceData);
+      vi.mocked(mockPortfolioRepository.getPortfolioProjects).mockResolvedValue(
+        projectsData,
+      );
+
+      const result = await service.getPortfolioFeaturedItems(portfolioId);
+
+      expect(result).toEqual({
+        experience: experienceData[0],
+        projects: projectsData,
+      });
+    });
+  });
+
+  describe("getPortfolioExperienceItems", () => {
+    it("should return portfolio experience items", async () => {
+      // TODO
     });
   });
 });
