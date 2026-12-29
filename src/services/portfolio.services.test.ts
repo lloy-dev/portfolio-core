@@ -8,6 +8,7 @@ import type {
   ProjectDetail,
   SetPortfolioDetailsInput,
   SetPortfolioExperiencesInput,
+  SetPortfolioSkillSetsInput,
   SkillSet,
 } from "../entities";
 import { DefaultPortfolioService, type PortfolioService } from ".";
@@ -27,6 +28,7 @@ describe("DefaultPortfolioService", () => {
     getProjectDetailsById: vi.fn(),
     setPortfolioDetails: vi.fn(),
     setPortfolioExperiences: vi.fn(),
+    setPortfolioSkillSets: vi.fn(),
   };
 
   beforeEach(() => {
@@ -140,6 +142,26 @@ describe("DefaultPortfolioService", () => {
     });
   });
 
+  describe("getPortfolioSkillSets", () => {
+    it("should return portfolio skill sets", async () => {
+      const skillSetsData: SkillSet[] = [
+        {
+          id: "1",
+          title: "Skills",
+          skills: ["hand-to-hand", "magic", "swordsmanship"],
+        },
+      ];
+
+      vi.mocked(mockPortfolioRepository.getPortfolioSkillSets).mockResolvedValue(
+        skillSetsData,
+      );
+
+      const result = await service.getPortfolioSkillSets(portfolioId);
+
+      expect(result).toEqual(skillSetsData);
+    });
+  });
+
   describe("getPortfolioProjects", () => {
     it("should return portfolio project items", async () => {
       const projectsData: Project[] = [
@@ -238,6 +260,26 @@ describe("DefaultPortfolioService", () => {
       const result = await service.setPortfolioExperiences(input);
 
       expect(mockPortfolioRepository.setPortfolioExperiences).toHaveBeenCalledWith(
+        input,
+      );
+      expect(result).toEqual(true);
+    });
+  });
+
+  describe("setPortfolioSkillSets", () => {
+    it("should return true", async () => {
+      const input: SetPortfolioSkillSetsInput = {
+        portfolioId,
+        skillSets: [],
+      };
+
+      vi.mocked(mockPortfolioRepository.setPortfolioSkillSets).mockResolvedValue(
+        true,
+      );
+
+      const result = await service.setPortfolioSkillSets(input);
+
+      expect(mockPortfolioRepository.setPortfolioSkillSets).toHaveBeenCalledWith(
         input,
       );
       expect(result).toEqual(true);

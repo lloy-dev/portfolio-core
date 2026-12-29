@@ -15,6 +15,7 @@ import type {
   ProjectDetail,
   SetPortfolioDetailsInput,
   SetPortfolioExperiencesInput,
+  SetPortfolioSkillSetsInput,
   SkillSet,
 } from "../entities";
 import { FirestorePortfolioRepository, type PortfolioRepository } from ".";
@@ -266,6 +267,68 @@ describe("FirestorePortfolioRepository", () => {
         }),
       );
       expect(batch.delete).toHaveBeenCalledWith(removedExperience.ref);
+      expect(batch.commit).toHaveBeenCalled();
+    });
+  });
+
+  describe("setPortfolioSkillSets", () => {
+    it("should save the skill set list and assign firebase ids", async () => {
+      const batch = {
+        set: vi.fn(),
+        delete: vi.fn(),
+        commit: vi.fn(),
+      };
+      const removedSkillSet = { id: "removed", ref: { id: "removed" } };
+      let generatedId = 0;
+
+      vi.mocked(writeBatch).mockReturnValue(batch as never);
+      vi.mocked(doc).mockImplementation((...args: unknown[]) => {
+        const pathId = args.at(-1);
+        if (typeof pathId === "string") return { id: pathId } as never;
+
+        generatedId += 1;
+        return { id: `generated-${generatedId}` } as never;
+      });
+      vi.mocked(getDocs).mockResolvedValue({
+        docs: [{ id: "kept", ref: { id: "kept" } }, removedSkillSet],
+      } as never);
+
+      const input: SetPortfolioSkillSetsInput = {
+        portfolioId,
+        skillSets: [
+          {
+            id: "kept",
+            title: "Skills",
+            skills: ["magic"],
+          },
+          {
+            id: "",
+            title: "Tools",
+            skills: ["sword"],
+          },
+        ],
+      };
+
+      const result = await repository.setPortfolioSkillSets(input);
+
+      expect(result).toEqual(true);
+      expect(batch.set).toHaveBeenCalledWith(
+        { id: "kept" },
+        {
+          title: "Skills",
+          skills: ["magic"],
+          order: 0,
+        },
+      );
+      expect(batch.set).toHaveBeenCalledWith(
+        { id: "generated-1" },
+        {
+          title: "Tools",
+          skills: ["sword"],
+          order: 1,
+        },
+      );
+      expect(batch.delete).toHaveBeenCalledWith(removedSkillSet.ref);
       expect(batch.commit).toHaveBeenCalled();
     });
   });

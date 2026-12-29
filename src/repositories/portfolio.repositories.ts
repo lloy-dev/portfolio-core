@@ -25,6 +25,7 @@ import {
   type ProjectDetail,
   type SetPortfolioDetailsInput,
   type SetPortfolioExperiencesInput,
+  type SetPortfolioSkillSetsInput,
 } from "../entities";
 
 interface PortfolioRepository {
@@ -41,6 +42,7 @@ interface PortfolioRepository {
   ): Promise<Project | undefined>;
   setPortfolioDetails(data: SetPortfolioDetailsInput): Promise<boolean>;
   setPortfolioExperiences(data: SetPortfolioExperiencesInput): Promise<boolean>;
+  setPortfolioSkillSets(data: SetPortfolioSkillSetsInput): Promise<boolean>;
 }
 
 class FirestorePortfolioRepository implements PortfolioRepository {
@@ -301,6 +303,47 @@ class FirestorePortfolioRepository implements PortfolioRepository {
       for (const existingExperience of existingExperiences.docs) {
         if (!savedIds.has(existingExperience.id)) {
           batch.delete(existingExperience.ref);
+        }
+      }
+
+      await batch.commit();
+
+      return true;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      return false;
+    }
+  }
+
+  async setPortfolioSkillSets(
+    data: SetPortfolioSkillSetsInput,
+  ): Promise<boolean> {
+    try {
+      const { portfolioId, skillSets } = data;
+      const skillSetsRef = collection(
+        this.firestore,
+        this.COLLECTION_NAME,
+        portfolioId,
+        this.SUB_COLLECTION_SKILL_SETS,
+      );
+      const existingSkillSets = await getDocs(skillSetsRef);
+      const savedIds = new Set<string>();
+      const batch = writeBatch(this.firestore);
+
+      skillSets.forEach((skillSet, index) => {
+        const skillSetId = skillSet.id || doc(skillSetsRef).id;
+        savedIds.add(skillSetId);
+
+        batch.set(doc(skillSetsRef, skillSetId), {
+          title: skillSet.title,
+          skills: skillSet.skills,
+          order: index,
+        });
+      });
+
+      for (const existingSkillSet of existingSkillSets.docs) {
+        if (!savedIds.has(existingSkillSet.id)) {
+          batch.delete(existingSkillSet.ref);
         }
       }
 

@@ -134,6 +134,11 @@ interface SetPortfolioExperiencesInput {
   experiences: Experience[];
 }
 
+interface SetPortfolioSkillSetsInput {
+  portfolioId: string;
+  skillSets: SkillSet[];
+}
+
 export type {
   Portfolio,
   SkillSet,
@@ -151,4 +156,5 @@ export type {
   GetProjectDetailsByIdInput,
   SetPortfolioDetailsInput,
   SetPortfolioExperiencesInput,
+  SetPortfolioSkillSetsInput,
 };
