@@ -27,6 +27,7 @@ interface SkillSet {
 }
 
 interface Position {
+  id: string;
   title: string;
   location: string;
   description: string;
@@ -128,6 +129,11 @@ type SetPortfolioDetailsInput = Partial<Omit<Portfolio, "id">> & {
   id: string;
 };
 
+interface SetPortfolioExperiencesInput {
+  portfolioId: string;
+  experiences: Experience[];
+}
+
 export type {
   Portfolio,
   SkillSet,
@@ -144,4 +150,5 @@ export type {
   LikeProjectInput,
   GetProjectDetailsByIdInput,
   SetPortfolioDetailsInput,
+  SetPortfolioExperiencesInput,
 };

@@ -11,6 +11,7 @@ import {
   increment,
   getDoc,
   setDoc,
+  writeBatch,
 } from "firebase/firestore";
 import {
   type Experience,
@@ -23,6 +24,7 @@ import {
   type GetProjectDetailsByIdInput,
   type ProjectDetail,
   type SetPortfolioDetailsInput,
+  type SetPortfolioExperiencesInput,
 } from "../entities";
 
 interface PortfolioRepository {
@@ -38,6 +40,7 @@ interface PortfolioRepository {
     data: GetProjectDetailsByIdInput,
   ): Promise<Project | undefined>;
   setPortfolioDetails(data: SetPortfolioDetailsInput): Promise<boolean>;
+  setPortfolioExperiences(data: SetPortfolioExperiencesInput): Promise<boolean>;
 }
 
 class FirestorePortfolioRepository implements PortfolioRepository {
@@ -255,6 +258,53 @@ class FirestorePortfolioRepository implements PortfolioRepository {
       const portfolioRef = doc(this.firestore, this.COLLECTION_NAME, id);
 
       await setDoc(portfolioRef, { ...restOfData });
+
+      return true;
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    } catch (error) {
+      return false;
+    }
+  }
+
+  async setPortfolioExperiences(
+    data: SetPortfolioExperiencesInput,
+  ): Promise<boolean> {
+    try {
+      const { portfolioId, experiences } = data;
+      const experiencesRef = collection(
+        this.firestore,
+        this.COLLECTION_NAME,
+        portfolioId,
+        this.SUB_COLLECTION_EXPERIENCES,
+      );
+      const existingExperiences = await getDocs(experiencesRef);
+      const savedIds = new Set<string>();
+      const batch = writeBatch(this.firestore);
+
+      for (const experience of experiences) {
+        const experienceId = experience.id || doc(experiencesRef).id;
+        savedIds.add(experienceId);
+
+        const positions = experience.positions.map((position) => ({
+          ...position,
+          id: position.id || doc(experiencesRef).id,
+        }));
+        const { id: _experienceId, positions: _positions, ...experienceData } =
+          experience;
+
+        batch.set(doc(experiencesRef, experienceId), {
+          ...experienceData,
+          positions,
+        });
+      }
+
+      for (const existingExperience of existingExperiences.docs) {
+        if (!savedIds.has(existingExperience.id)) {
+          batch.delete(existingExperience.ref);
+        }
+      }
+
+      await batch.commit();
 
       return true;
       // eslint-disable-next-line @typescript-eslint/no-unused-vars
