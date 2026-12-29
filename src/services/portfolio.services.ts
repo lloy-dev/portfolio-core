@@ -8,6 +8,7 @@ import type {
   GetProjectDetailsByIdInput,
   Position,
   SetPortfolioDetailsInput,
+  SetPortfolioExperiencesInput,
 } from "../entities";
 
 interface PortfolioService {
@@ -24,6 +25,7 @@ interface PortfolioService {
     data: GetProjectDetailsByIdInput,
   ): Promise<Project | undefined>;
   setPortfolioDetails(data: SetPortfolioDetailsInput): Promise<boolean>;
+  setPortfolioExperiences(data: SetPortfolioExperiencesInput): Promise<boolean>;
 }
 
 class DefaultPortfolioService implements PortfolioService {
@@ -112,6 +114,12 @@ class DefaultPortfolioService implements PortfolioService {
 
   setPortfolioDetails(data: SetPortfolioDetailsInput): Promise<boolean> {
     return this.portfolioRepository.setPortfolioDetails(data);
+  }
+
+  setPortfolioExperiences(
+    data: SetPortfolioExperiencesInput,
+  ): Promise<boolean> {
+    return this.portfolioRepository.setPortfolioExperiences(data);
   }
 }
 

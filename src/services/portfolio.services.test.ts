@@ -7,6 +7,7 @@ import type {
   Project,
   ProjectDetail,
   SetPortfolioDetailsInput,
+  SetPortfolioExperiencesInput,
   SkillSet,
 } from "../entities";
 import { DefaultPortfolioService, type PortfolioService } from ".";
@@ -25,6 +26,7 @@ describe("DefaultPortfolioService", () => {
     likeProject: vi.fn(),
     getProjectDetailsById: vi.fn(),
     setPortfolioDetails: vi.fn(),
+    setPortfolioExperiences: vi.fn(),
   };
 
   beforeEach(() => {
@@ -60,6 +62,7 @@ describe("DefaultPortfolioService", () => {
           startDate: Timestamp.now(),
           positions: [
             {
+              id: "position-1",
               title: "Newbie",
               description: "A new adventurer",
               location: "Earth",
@@ -103,6 +106,7 @@ describe("DefaultPortfolioService", () => {
           startDate: Timestamp.now(),
           positions: [
             {
+              id: "position-1",
               title: "Newbie",
               description: "A new adventurer",
               location: "Earth",
@@ -216,6 +220,26 @@ describe("DefaultPortfolioService", () => {
 
       const result = await service.setPortfolioDetails(updateData);
 
+      expect(result).toEqual(true);
+    });
+  });
+
+  describe("setPortfolioExperiences", () => {
+    it("should return true", async () => {
+      const input: SetPortfolioExperiencesInput = {
+        portfolioId,
+        experiences: [],
+      };
+
+      vi.mocked(
+        mockPortfolioRepository.setPortfolioExperiences,
+      ).mockResolvedValue(true);
+
+      const result = await service.setPortfolioExperiences(input);
+
+      expect(mockPortfolioRepository.setPortfolioExperiences).toHaveBeenCalledWith(
+        input,
+      );
       expect(result).toEqual(true);
     });
   });

@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getDoc, getDocs, Timestamp, type Firestore } from "firebase/firestore";
+import {
+  doc,
+  getDoc,
+  getDocs,
+  Timestamp,
+  writeBatch,
+  type Firestore,
+} from "firebase/firestore";
 import { mockDocumentSnapshot, mockQuerySnapshot } from "../tests/mocks";
 import type {
   Experience,
@@ -7,6 +14,7 @@ import type {
   Project,
   ProjectDetail,
   SetPortfolioDetailsInput,
+  SetPortfolioExperiencesInput,
   SkillSet,
 } from "../entities";
 import { FirestorePortfolioRepository, type PortfolioRepository } from ".";
@@ -24,6 +32,7 @@ vi.mock("firebase/firestore", () => ({
   getDocs: vi.fn(),
   updateDoc: vi.fn(),
   setDoc: vi.fn(),
+  writeBatch: vi.fn(),
 }));
 
 describe("FirestorePortfolioRepository", () => {
@@ -87,6 +96,7 @@ describe("FirestorePortfolioRepository", () => {
           startDate: Timestamp.now(),
           positions: [
             {
+              id: "position-1",
               title: "Newbie",
               description: "A new adventurer",
               location: "Earth",
@@ -181,6 +191,82 @@ describe("FirestorePortfolioRepository", () => {
       const result = await repository.setPortfolioDetails(updateData);
 
       expect(result).toEqual(true);
+    });
+  });
+
+  describe("setPortfolioExperiences", () => {
+    it("should save the experience list and assign firebase ids", async () => {
+      const batch = {
+        set: vi.fn(),
+        delete: vi.fn(),
+        commit: vi.fn(),
+      };
+      const removedExperience = { id: "removed", ref: { id: "removed" } };
+      let generatedId = 0;
+
+      vi.mocked(writeBatch).mockReturnValue(batch as never);
+      vi.mocked(doc).mockImplementation((...args: unknown[]) => {
+        const pathId = args.at(-1);
+        if (typeof pathId === "string") return { id: pathId } as never;
+
+        generatedId += 1;
+        return { id: `generated-${generatedId}` } as never;
+      });
+      vi.mocked(getDocs).mockResolvedValue({
+        docs: [{ id: "kept", ref: { id: "kept" } }, removedExperience],
+      } as never);
+
+      const startDate = Timestamp.now();
+      const input: SetPortfolioExperiencesInput = {
+        portfolioId,
+        experiences: [
+          {
+            id: "kept",
+            companyName: "Adventure Inc.",
+            startDate,
+            positions: [
+              {
+                id: "",
+                title: "Newbie",
+                description: "A new adventurer",
+                location: "Earth",
+                startDate,
+              },
+            ],
+          },
+          {
+            id: "",
+            companyName: "New Co",
+            startDate,
+            positions: [],
+          },
+        ],
+      };
+
+      const result = await repository.setPortfolioExperiences(input);
+
+      expect(result).toEqual(true);
+      expect(batch.set).toHaveBeenCalledWith(
+        { id: "kept" },
+        expect.objectContaining({
+          companyName: "Adventure Inc.",
+          positions: [
+            expect.objectContaining({
+              id: "generated-1",
+              title: "Newbie",
+            }),
+          ],
+        }),
+      );
+      expect(batch.set).toHaveBeenCalledWith(
+        { id: "generated-2" },
+        expect.objectContaining({
+          companyName: "New Co",
+          positions: [],
+        }),
+      );
+      expect(batch.delete).toHaveBeenCalledWith(removedExperience.ref);
+      expect(batch.commit).toHaveBeenCalled();
     });
   });
 });
