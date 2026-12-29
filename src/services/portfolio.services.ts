@@ -9,6 +9,8 @@ import type {
   Position,
   SetPortfolioDetailsInput,
   SetPortfolioExperiencesInput,
+  SetPortfolioSkillSetsInput,
+  SkillSet,
 } from "../entities";
 
 interface PortfolioService {
@@ -19,6 +21,7 @@ interface PortfolioService {
   getPortfolioExperienceItems(
     portfolioId: string,
   ): Promise<PortfolioExperienceItems>;
+  getPortfolioSkillSets(portfolioId: string): Promise<SkillSet[]>;
   getPortfolioProjects(portfolioId: string): Promise<Project[]>;
   likeProject(data: LikeProjectInput): Promise<boolean>;
   getProjectDetailsById(
@@ -26,6 +29,7 @@ interface PortfolioService {
   ): Promise<Project | undefined>;
   setPortfolioDetails(data: SetPortfolioDetailsInput): Promise<boolean>;
   setPortfolioExperiences(data: SetPortfolioExperiencesInput): Promise<boolean>;
+  setPortfolioSkillSets(data: SetPortfolioSkillSetsInput): Promise<boolean>;
 }
 
 class DefaultPortfolioService implements PortfolioService {
@@ -83,13 +87,16 @@ class DefaultPortfolioService implements PortfolioService {
       };
     });
 
-    const skillSets =
-      await this.portfolioRepository.getPortfolioSkillSets(portfolioId);
+    const skillSets = await this.getPortfolioSkillSets(portfolioId);
 
     return {
       experiences: remappedExperiences,
       skillSets,
     };
+  }
+
+  getPortfolioSkillSets(portfolioId: string): Promise<SkillSet[]> {
+    return this.portfolioRepository.getPortfolioSkillSets(portfolioId);
   }
 
   getPortfolioProjects(portfolioId: string): Promise<Project[]> {
@@ -120,6 +127,10 @@ class DefaultPortfolioService implements PortfolioService {
     data: SetPortfolioExperiencesInput,
   ): Promise<boolean> {
     return this.portfolioRepository.setPortfolioExperiences(data);
+  }
+
+  setPortfolioSkillSets(data: SetPortfolioSkillSetsInput): Promise<boolean> {
+    return this.portfolioRepository.setPortfolioSkillSets(data);
   }
 }
 
