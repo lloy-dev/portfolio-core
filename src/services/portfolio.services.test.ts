@@ -50,6 +50,7 @@ describe("DefaultPortfolioService", () => {
         {
           id: "1",
           companyName: "Adventure Inc.",
+          startDate: Timestamp.now(),
           positions: [
             {
               title: "Newbie",
